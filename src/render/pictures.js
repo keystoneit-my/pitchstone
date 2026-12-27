@@ -15,8 +15,13 @@ export async function placed(item) {
   canvas.width = Math.max(1, Math.round(sw * scale));
   canvas.height = Math.max(1, Math.round(sh * scale));
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = item.back || '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (item.clip) {
+    ctx.beginPath();
+    for (const [x, y] of item.clip) ctx.lineTo(((x - item.x) / item.w) * canvas.width, ((y - item.y) / item.h) * canvas.height);
+    ctx.clip();
+  }
   ctx.drawImage(img, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, canvas.width, canvas.height);
-  return { src: canvas.toDataURL('image/jpeg', 0.86), x: item.x, y: item.y, w: item.w, h: item.h };
+  return { src: canvas.toDataURL('image/jpeg', 0.9), x: item.x, y: item.y, w: item.w, h: item.h };
 }

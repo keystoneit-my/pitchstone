@@ -1,8 +1,8 @@
 import { families } from './render/svg.js';
 
 export const fontUrls = {
-  sans: new URL('./fonts/InstrumentSans-Regular.ttf', import.meta.url).href,
-  bold: new URL('./fonts/InstrumentSans-Bold.ttf', import.meta.url).href,
+  sans: new URL('./fonts/Geist-Regular.ttf', import.meta.url).href,
+  bold: new URL('./fonts/Geist-Medium.ttf', import.meta.url).href,
   serif: new URL('./fonts/InstrumentSerif-Regular.ttf', import.meta.url).href,
 };
 

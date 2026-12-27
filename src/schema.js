@@ -28,7 +28,8 @@ export const sections = [
   { key: 'pitch', in: 'deck', fields: [
     text('problem', 100), long('problemDetail', 320), text('solution', 100), long('solutionDetail', 320),
     text('market', 100), long('marketDetail', 320), text('model', 100), long('modelDetail', 320),
-    text('plan', 100), long('planDetail', 320), text('ask', 40), long('askDetail', 320),
+    text('plan', 100), long('planDetail', 320), list('steps', 4, [text('when', 24), text('what', 90)]),
+    text('ask', 40), long('askDetail', 320), list('uses', 4, [text('amount', 16), text('name', 60)]),
   ] },
   { key: 'contact', in: 'both', fields: [
     text('person', 60), text('phone', 30, { inputmode: 'tel' }), text('email', 80, { inputmode: 'email' }),
@@ -39,12 +40,12 @@ export const sections = [
 export const suggestions = {
   certs: ['SSM', 'MOF (ePerolehan)', 'CIDB', 'SST', 'Halal (JAKIM)', 'HRD Corp', 'SPKK', 'ISO 9001'],
 };
-export const looks = { heading: ['sans', 'serif'] };
-const DEFAULT_COLOUR = '#1d4a3a';
+export const looks = { heading: ['sans', 'serif'], ground: ['dark', 'light'] };
+const DEFAULT_COLOUR = '#1f3fbf';
 
 export const blankItem = (field) => Object.fromEntries(field.fields.map((f) => [f.key, '']));
 export function blank() {
-  const data = { look: { colour: DEFAULT_COLOUR, heading: 'sans' } };
+  const data = { look: { colour: DEFAULT_COLOUR, heading: 'sans', ground: 'dark' } };
   for (const s of sections) for (const f of s.fields) data[f.key] = f.type === 'list' ? [] : '';
   return data;
 }
@@ -69,5 +70,8 @@ export function normalise(input) {
   const look = from.look || {};
   if (/^#[0-9a-f]{6}$/i.test(look.colour)) out.look.colour = look.colour;
   if (looks.heading.includes(look.heading)) out.look.heading = look.heading;
+  if (looks.ground.includes(look.ground)) out.look.ground = look.ground;
   return out;
 }
+// Nothing typed and no picture chosen yet.
+export const isEmpty = ({ look, ...answers }) => Object.values(answers).every((v) => (Array.isArray(v) ? v.every((item) => Object.values(item).every((x) => !x.trim())) : !v.trim()));

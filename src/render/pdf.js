@@ -22,12 +22,16 @@ export async function pdf(doc, title) {
     if (n) out.addPage(size, orientation);
     for (const it of page.items) {
       if (it.kind === 'rect') { out.setFillColor(it.fill); out.rect(it.x, it.y, it.w, it.h, 'F'); }
-      else if (it.kind === 'image') { const p = await placed(it); out.addImage(p.src, p.src.startsWith('data:image/png') ? 'PNG' : 'JPEG', p.x, p.y, p.w, p.h, undefined, 'FAST'); }
+      else if (it.kind === 'shape') {
+        const [first, ...rest] = it.points;
+        out.setFillColor(it.fill);
+        out.lines(rest.map((p, i) => [p[0] - it.points[i][0], p[1] - it.points[i][1]]), first[0], first[1], [1, 1], 'F', true);
+      } else if (it.kind === 'image') { const p = await placed(it); out.addImage(p.src, p.src.startsWith('data:image/png') ? 'PNG' : 'JPEG', p.x, p.y, p.w, p.h, undefined, 'FAST'); }
       else {
         out.setFont(families[it.font], 'normal');
         out.setFontSize(it.size);
         out.setTextColor(it.color);
-        it.lines.forEach((line, i) => out.text(line, it.align === 'right' ? it.x + it.w : it.x, baseline(it, i), { align: it.align }));
+        it.lines.forEach((line, i) => out.text(line, it.starts[i], baseline(it, i), { charSpace: it.track }));
       }
     }
   }
