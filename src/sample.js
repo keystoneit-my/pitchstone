@@ -1,9 +1,9 @@
 // A made-up company, so the documents can be seen before typing.
 export const sample = {
-  look: { colour: '#1d4a3a', heading: 'sans' },
+  look: { colour: '#1f3fbf', heading: 'sans', ground: 'dark' },
   name: 'Example Kitchens', founded: '2018', regname: 'Example Kitchens Sdn. Bhd.', regno: '201800000000 (0000000-X)',
   person: 'Aina Example', phone: '012-000 0000', email: 'hello@example.com', website: 'example.com', address: '1, Example Road, 10000 George Town, Penang', ask: 'RM150,000',
-  tagline: 'Custom kitchens for homes in Penang',
+  tagline: 'Kitchens designed, built and fitted by one team in Penang',
   about: 'Example Kitchens designs, builds and fits kitchens for landed homes and apartments across Penang. We started in 2018 with two carpenters and a rented workshop in Bayan Lepas.\nToday the same team measures your kitchen, draws it, builds it and fits it, so there is one number to call from the first visit to the last hinge.',
   area: 'Penang and Kulim',
   services: [
@@ -35,6 +35,8 @@ export const sample = {
   solution: 'One team that measures, builds and fits, at a price fixed on day one.', solutionDetail: 'The drawing goes straight from the customer’s kitchen to our own workshop. Most homes are finished three weeks after approval.',
   market: 'Every older home in Penang needs a new kitchen sooner or later.', marketDetail: 'Put your own figures here, and name where they come from. A small number with a source beats a large one without.',
   model: 'RM18,000 average order, half paid before we cut the first board.', modelDetail: 'Materials are 45% of the price and labour is 25%. Deposits cover materials, so each order pays for itself.',
-  plan: 'Double the workshop to eight kitchens a month.', planDetail: 'March: panel saw and edge bander installed. May: two more cabinet makers. September: first orders from Kedah.',
-  askDetail: 'RM95,000 for a panel saw and an edge bander. RM35,000 to train two cabinet makers. RM20,000 for six months of workshop rent.',
+  plan: 'Double the workshop to eight kitchens a month.', planDetail: 'We turned down eleven kitchens last year because the workshop was full.',
+  steps: [{ when: 'March', what: 'Panel saw and edge bander installed' }, { when: 'May', what: 'Two more cabinet makers start' }, { when: 'September', what: 'First orders from Kedah' }],
+  askDetail: 'Enough to double what the workshop makes in a month.',
+  uses: [{ amount: 'RM95,000', name: 'Panel saw and edge bander' }, { amount: 'RM35,000', name: 'Training two cabinet makers' }, { amount: 'RM20,000', name: 'Six months of workshop rent' }],
 };

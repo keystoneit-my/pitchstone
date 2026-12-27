@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sections, blank, normalise } from '../src/schema.js';
+import { sections, blank, normalise, isEmpty } from '../src/schema.js';
 import { ui } from '../src/words.js';
 import { sample } from '../src/sample.js';
 import { profile } from '../src/layout/profile.js';
-import { deck } from '../src/layout/deck.js';
+import { deck, money } from '../src/layout/deck.js';
 import { contrast, palette } from '../src/colour.js';
 
 // Close to the real fonts, erring wide.
@@ -45,9 +45,9 @@ const cases = {
   'the example': normalise(sample),
 };
 for (const [label, data] of Object.entries(cases)) {
-  for (const heading of ['sans', 'serif']) {
-    test(`everything stays on the page: ${label}, ${heading}`, () => {
-      const d = { ...data, look: { ...data.look, heading } };
+  for (const [heading, ground] of [['sans', 'dark'], ['serif', 'dark'], ['sans', 'light']]) {
+    test(`everything stays on the page: ${label}, ${heading}, ${ground}`, () => {
+      const d = { ...data, look: { ...data.look, heading, ground } };
       check(profile(d, measure), 'profile');
       check(deck(d, measure), 'deck');
     });
@@ -76,7 +76,7 @@ test('the example fits the form’s own limits', () => {
 });
 
 test('work saved by an older version, with a language choice in it, still opens', () => {
-  const d = normalise({ ...sample, look: { ...sample.look, lang: 'ms' } });
+  const d = normalise({ ...sample, look: { ...sample.look, lang: 'ms', ground: undefined } });
   assert.deepEqual(d, normalise(sample));
   assert.ok(profile(d, measure).pages.flatMap((p) => p.items).some((it) => it.value === 'About us'));
 });
@@ -92,11 +92,32 @@ test('a saved copy can’t bring in anything but words and pictures', () => {
   assert.equal('other' in d, false);
 });
 
-test('text is readable on any colour', () => {
-  for (const colour of ['#ffffff', '#000000', '#ffff00', '#e8b321', '#808080', '#767676', '#ff0000', '#00ff88', '#1f3fbf']) {
-    const p = palette(colour);
-    assert.ok(contrast(p.on, colour) >= 4.5, `${colour} title`);
-    assert.ok(contrast(p.onSoft, colour) >= 4.4, `${colour} small text`);
-    assert.ok(contrast(p.strong, '#ffffff') >= 4.5, `${colour} on white`);
+test('text is readable on any colour, on dark, light and white pages', () => {
+  for (const colour of ['#ffffff', '#000000', '#ffff00', '#e8b321', '#808080', '#767676', '#ff0000', '#00ff88', '#1f3fbf', '#26262b', '#131210', '#fbfaf6']) {
+    for (const ground of ['dark', 'light', 'paper']) {
+      const p = palette(colour, ground), at = `${colour} on ${ground}`;
+      assert.ok(contrast(p.onBlock, p.block) >= 4.5, `${at}: title on the colour`);
+      assert.ok(contrast(p.onSoft, p.block) >= 4.4, `${at}: small text on the colour`);
+      assert.ok(contrast(p.strong, p.page) >= 4.5, `${at}: the colour as words`);
+      assert.ok(contrast(p.block, p.page) >= 1.4, `${at}: the colour can be told from the page`);
+      for (const under of [p.page, p.low]) assert.ok(contrast(p.soft, under) >= 4.5, `${at}: quiet text`);
+    }
   }
+});
+
+test('amounts are read the way people write them', () => {
+  for (const [typed, value] of [['RM95,000', 95000], ['RM 35k', 35000], ['1.2 million', 1200000], ['RM2.5M', 2500000], ['20000', 20000], ['to be agreed', 0], ['', 0]]) assert.equal(money(typed), value, typed);
+});
+
+test('the money bar fills the slide, and is left out when an amount is missing', () => {
+  const bars = (uses) => deck({ ...blank(), name: 'A', ask: 'RM1', uses }, measure).pages.at(-1).items.filter((it) => it.kind === 'rect' && it.h === 34);
+  const all = bars([{ amount: 'RM90', name: 'a' }, { amount: 'RM10', name: 'b' }]);
+  assert.ok(Math.abs(all[1].x + all[1].w - 912) < 0.01 && all[0].w > all[1].w * 5);
+  assert.equal(bars([{ amount: 'RM90', name: 'a' }, { amount: 'soon', name: 'b' }]).length, 0);
+});
+
+test('the example shows only until something is typed', () => {
+  assert.ok(isEmpty(blank()));
+  assert.ok(isEmpty(normalise({ team: [{}] })));
+  assert.ok(!isEmpty({ ...blank(), name: 'A' }));
 });

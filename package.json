@@ -1,6 +1,6 @@
 {
-  "name": "profile-maker",
-  "version": "1.0.0",
+  "name": "pitchstone",
+  "version": "2.0.0",
   "description": "Company profiles and pitch decks for Malaysian businesses. Runs in the browser.",
   "license": "MIT",
   "type": "module",

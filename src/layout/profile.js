@@ -1,5 +1,6 @@
 // The company profile: A4, flowing from section to section, starting a new page only when it must.
-import { Doc, has, filled, fitRow } from './engine.js';
+import { Doc, has, filled, fitRow, pngShape } from './engine.js';
+import { ring, opening, curved } from './arch.js';
 import { docWords } from './words.js';
 import { palette } from '../colour.js';
 
@@ -13,22 +14,32 @@ export function profile(data, measure) {
   const loud = head === 'serif' ? 1.18 : 1; // the serif is drawn smaller, so it is set larger
   let y = 0;
 
+  // The covers stand on the chosen ground, the pages between them on white.
+  const g = palette(data.look.colour, data.look.ground);
+  const archway = (picture, spring) => {
+    const cx = W / 2, inner = 168, outer = 250;
+    // The door first: the corners of a cut-out picture are the page's colour, and the stones cover them.
+    const door = { x: cx - inner + 5, y: spring - inner + 5, w: (inner - 5) * 2, h: H - spring + inner - 5 };
+    if (picture) d.picture({ src: picture, ...door, clip: opening(door), back: g.page });
+    else d.shape(opening(door), g.low);
+    for (const s of ring({ cx, cy: spring, inner, outer, count: 9, gap: 5, tall: 16 })) d.shape(s.points, s.key ? g.block : g.high);
+    for (let y = spring + 5; y < H; y += 113) for (const x of [cx - outer, cx + inner]) d.rect({ x, y, w: outer - inner, h: Math.min(108, H - y), fill: g.high });
+  };
+
   /* cover */
-  d.page('business');
+  d.page('business', g.page);
   const name = data.name.trim() || '—';
-  const blockH = 540;
-  if (data.cover) d.picture({ src: data.cover, x: 0, y: 0, w: W, h: blockH });
-  else d.rect({ x: 0, y: 0, w: W, h: blockH, fill: c.colour });
-  const title = d.fit(name, { font: head, w: W - M * 2, h: data.cover ? 110 : 300, sizes: [64, 56, 48, 42, 36, 30, 26, 22].map((s) => s * loud), ratio: 1.04 });
-  if (data.cover) {
-    const th = d.text(name, { ...title, x: M, y: blockH + 34, color: c.strong });
-    d.text(data.tagline, { x: M, y: blockH + 34 + th + 10, w: 400, size: 14, lead: 20, color: c.ink });
-  } else {
-    d.text(name, { ...title, x: M, y: blockH - 40 - d.height_(name, title), color: c.on });
-    d.text(data.tagline, { x: M, y: blockH + 34, w: 400, size: 17, lead: 24, color: c.ink });
+  if (data.logo) {
+    const shape = Math.min(pngShape(data.logo), 170 / 40);
+    d.rect({ x: M, y: 40, w: 40 * shape + 20, h: 58, fill: '#ffffff' });
+    d.picture({ src: data.logo, x: M + 10, y: 49, w: 40 * shape, h: 40, fit: 'contain' });
   }
-  if (data.logo) d.picture({ src: data.logo, x: M, y: H - M - 52, w: 150, h: 52, fit: 'contain' });
-  d.text(t.profile, { x: W - M - 200, y: H - M - 16, w: 200, size: 11, lead: 16, align: 'right', color: c.soft });
+  d.text(t.profile, { x: W - M - 200, y: 44, w: 200, size: 12, lead: 16, align: 'right', color: g.soft });
+  const top = data.logo ? 122 : 84;
+  const title = d.fit(name, { font: head, w: W - M * 2, h: data.logo ? 120 : 150, sizes: [72, 64, 56, 48, 42, 36, 30, 26, 22].map((s) => s * loud), ratio: 1 });
+  const under = top + d.text(name, { ...title, x: M, y: top, color: g.ink }) + 14;
+  d.text(data.tagline, { ...d.fit(data.tagline || ' ', { font: 'sans', w: 420, h: 60, sizes: [18, 16, 14], ratio: 1.36 }), x: M, y: under, color: g.soft });
+  archway(data.cover, 590);
 
   const start = (section) => {
     d.page(section);
@@ -43,7 +54,7 @@ export function profile(data, measure) {
     if (d.pages.length === 1 || y + extra + h > FOOT) { start(section); fresh = true; }
     if (heading) {
       if (!fresh) { y += 26; d.rect({ x: M, y, w: W - M * 2, h: 0.75, fill: c.hair }); y += 22; }
-      const h2 = d.fit(heading, { font: head, w: COL - M - 26, h: 90, sizes: [19, 17, 15, 13].map((s) => s * loud), ratio: 1.15 });
+      const h2 = d.fit(heading, { font: head, w: COL - M - 26, h: 90, sizes: [21, 19, 17, 15, 13].map((s) => s * loud), ratio: 1.12 });
       d.text(heading, { ...h2, x: M, y: y - 3, color: c.strong });
       heading = null;
     }
@@ -77,11 +88,11 @@ export function profile(data, measure) {
   const facts = [[t.regname, data.regname], [t.regno, data.regno], [t.founded, data.founded], [t.area, data.area]].filter(([, v]) => has(v));
   if (has(data.about) || facts.length) {
     open('business', t.about);
-    if (has(data.about)) para(data.about, { size: 12.5, lead: 19.5 });
+    if (has(data.about)) para(data.about, { size: 14, lead: 21, color: c.ink });
     if (facts.length) { y += 6; table(facts, [120, CW - 120]); }
   }
-  if (has(data.vision)) { open('official', t.vision); para(data.vision, { size: 12.5, lead: 19 }); }
-  if (has(data.mission)) { open('official', t.mission); para(data.mission, { size: 12.5, lead: 19 }); }
+  if (has(data.vision)) { open('official', t.vision); para(data.vision, { size: 14, lead: 21 }); }
+  if (has(data.mission)) { open('official', t.mission); para(data.mission, { size: 14, lead: 21 }); }
 
   /* named items: services and strengths */
   const items = (rows) => rows.forEach((r) => {
@@ -97,17 +108,17 @@ export function profile(data, measure) {
   const numbers = filled(data.numbers), strengths = filled(data.strengths);
   if (numbers.length || strengths.length) open('why', t.why);
   const across = numbers.length === 3 ? 3 : 2;
-  const figure = numbers.length && fitRow(d, numbers.map((n) => n.value), { font: head, w: (CW - 20 * (across - 1)) / across, h: 40, sizes: [32, 28, 24, 20, 16, 13, 10].map((s) => s * loud), ratio: 1.1 });
+  const figure = numbers.length && fitRow(d, numbers.map((n) => n.value), { font: head, w: (CW - 20 * (across - 1)) / across, h: 48, sizes: [40, 34, 28, 24, 20, 16, 13, 10].map((s) => s * loud), ratio: 1.1 });
   for (let i = 0; i < numbers.length; i += across) {
     const pair = numbers.slice(i, i + across);
     const w = figure.w;
     const label = { size: 10, lead: 14, w, color: c.soft };
-    const h = 44 + Math.max(...pair.map((n) => d.height_(n.label, label)));
+    const h = 50 + Math.max(...pair.map((n) => d.height_(n.label, label)));
     room(h);
     pair.forEach((n, k) => {
       const x = COL + k * (w + 20);
       d.text(n.value, { ...figure, x, y, color: c.strong });
-      d.text(n.label, { ...label, x, y: y + 42 });
+      d.text(n.label, { ...label, x, y: y + 48 });
     });
     y += h + 16;
   }
@@ -121,9 +132,9 @@ export function profile(data, measure) {
       const top = { font: 'bold', size: 12, lead: 17, w: CW, color: c.ink };
       const meta = [p.client, p.year].filter((v) => v.trim()).join(', ');
       const small = { size: 9.5, lead: 15, w: CW, color: c.soft };
-      const photo = p.photo ? 178 : 0;
+      const photo = p.photo ? 196 : 0;
       room(photo + d.height_(p.name, top) + d.height_(meta, small) + d.height_(p.detail, { ...body, w: CW }));
-      if (photo) { d.picture({ src: p.photo, x: COL, y, w: CW, h: photo - 12 }); y += photo; }
+      if (photo) { { const box = { x: COL, y, w: CW, h: photo - 14 }; d.picture({ src: p.photo, ...box, clip: curved({ ...box, rise: 24 }), back: c.page }); } y += photo; }
       y += d.text(p.name, { ...top, x: COL, y });
       y += d.text(meta, { ...small, x: COL, y });
       y += d.text(p.detail, { ...body, x: COL, y: y + 2, w: CW }) + 18;
@@ -153,9 +164,9 @@ export function profile(data, measure) {
       const top = { font: 'bold', size: 12, lead: 17, w, color: c.ink };
       const small = { size: 10, lead: 15, w, color: c.strong };
       const words = d.height_(p.name, top) + d.height_(p.role, small) + d.height_(p.detail, { ...body, w });
-      const h = Math.max(words, p.photo ? 68 : 0);
+      const h = Math.max(words, p.photo ? 82 : 0);
       room(h);
-      if (p.photo) d.picture({ src: p.photo, x: COL, y: y + 2, w: 68, h: 68 });
+      if (p.photo) { const box = { x: COL, y: y + 2, w: 64, h: 78 }; d.picture({ src: p.photo, ...box, clip: opening(box), back: c.page }); }
       let yy = y;
       yy += d.text(p.name, { ...top, x: COL + inset, y: yy });
       yy += d.text(p.role, { ...small, x: COL + inset, y: yy });
@@ -170,14 +181,16 @@ export function profile(data, measure) {
   /* contact: always the last page, on the company's colour */
   const lines = ['person', 'phone', 'email', 'website', 'address'].filter((k) => has(data[k])).map((k) => [t[k], data[k]]);
   if (lines.length) {
-    d.page('contact', c.colour);
-    d.text(t.contact, { font: head, size: 44 * loud, lead: 48 * loud, x: M, y: M + 4, w: W - M * 2, color: c.on });
-    const v = { size: 15, lead: 22, w: W - M - COL };
-    let yy = H - M - lines.reduce((sum, [, value]) => sum + d.height_(value, v) + 14, -14);
+    d.page('contact', g.page);
+    d.text(t.contact, { font: head, size: 56 * loud, lead: 58 * loud, x: M, y: 44, w: W - M * 2, color: g.ink });
+    const v = { size: 14, lead: 20, w: W - M - COL };
+    let yy = 130;
     for (const [label, value] of lines) {
-      d.text(label, { x: M, y: yy + 3, w: COL - M - 12, size: 10, lead: 16, color: c.onSoft });
-      yy += d.text(value, { ...v, x: COL, y: yy, color: c.on }) + 14;
+      d.text(label, { x: M, y: yy + 2, w: COL - M - 12, size: 11, lead: 16, color: g.soft });
+      yy += d.text(value, { ...v, x: COL, y: yy, color: g.ink }) + 8;
     }
+    // Lower than on the cover when the details need the room.
+    archway('', Math.max(590, yy + 290));
   }
   return d;
 }

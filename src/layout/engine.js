@@ -1,22 +1,38 @@
-// A page is a flat list of rectangles, pictures and blocks of text, in points. The preview, the PDF
+import { trim } from './arch.js';
+
+// A page is a flat list of rectangles, shapes, pictures and blocks of text, in points. The preview, the PDF
 // and the PowerPoint file are all drawn from that list, so they can't disagree about where things go.
+// Large letters sit closer together. In ems, by font and size.
+export const tracking = (font, size) => (font === 'serif' ? -0.01 : size >= 28 ? -0.04 : size >= 17 ? -0.02 : 0);
+
 export class Doc {
   constructor({ width, height, measure }) { Object.assign(this, { width, height, measure, pages: [] }); }
 
   page(section, fill) {
     const page = { section, items: [] };
     this.pages.push(page);
+    this.current = page;
     if (fill) this.rect({ x: 0, y: 0, w: this.width, h: this.height, fill });
     return page;
   }
 
-  get now() { return this.pages[this.pages.length - 1]; }
+  // Where things are being drawn: the newest page, unless `current` is set to an earlier one.
+  get now() { return this.current; }
   rect(box) { this.now.items.push({ kind: 'rect', ...box }); }
+  shape(points, fill) {
+    const kept = trim(points, this.width, this.height);
+    if (kept.length < 3) return;
+    const xs = kept.map((p) => p[0]), ys = kept.map((p) => p[1]), x = Math.min(...xs), y = Math.min(...ys);
+    this.now.items.push({ kind: 'shape', points: kept, fill, x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y });
+  }
+  // `clip` cuts the picture to a shape. `back` is the page colour, for files that can't hold a clear edge.
   picture(box) { this.now.items.push({ kind: 'image', fit: 'cover', ...box }); }
+
+  width_(s, font = 'sans', size = 10) { return this.measure(s, font, size) + tracking(font, size) * size * [...s].length; }
 
   // Breaks text into lines the way the page will show them.
   wrap(value, { font = 'sans', size, w }) {
-    const fits = (s) => this.measure(s, font, size) <= w;
+    const fits = (s) => this.width_(s, font, size) <= w;
     const lines = [];
     for (const para of String(value).trim().split(/\n+/)) {
       let line = '';
@@ -45,7 +61,10 @@ export class Doc {
     const lead = o.lead || o.size * 1.4;
     const lines = this.wrap(value, o);
     const h = lines.length * lead;
-    this.now.items.push({ kind: 'text', font: 'sans', align: 'left', ...o, lead, h, lines, value: String(value).trim() });
+    const font = o.font || 'sans', align = o.align || 'left';
+    // Where each line starts is settled here, so every kind of file puts it in the same place.
+    const starts = lines.map((line) => (align === 'left' ? o.x : o.x + (o.w - this.width_(line, font, o.size)) / (align === 'center' ? 2 : 1)));
+    this.now.items.push({ kind: 'text', ...o, font, align, lead, h, lines, starts, track: tracking(font, o.size) * o.size, value: String(value).trim() });
     return h;
   }
 
@@ -54,7 +73,7 @@ export class Doc {
     let last;
     for (const size of sizes) {
       last = { ...o, size, lead: size * ratio };
-      const longest = Math.max(...String(value).split(/\s+/).map((word) => this.measure(word, o.font, size)));
+      const longest = Math.max(...String(value).split(/\s+/).map((word) => this.width_(word, o.font, size)));
       if (longest <= o.w && this.height_(value, last) <= h) return last;
     }
     return last;
